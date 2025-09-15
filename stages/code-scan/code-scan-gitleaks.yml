@@ -1,0 +1,21 @@
+gitleaks confidential scan:
+  stage: gitleaks scan
+  image: 
+    name: "tcr.ap.toyota-asia.com/hubdocker/zricethezav/gitleaks"
+    entrypoint: [""]
+  tags:
+    - docker  
+  script:
+    - echo "starting gitleaks scan"
+    - mkdir gitleaks_reports
+    - gitleaks detect -v --source=$SOURCE_SCAN_PATH --report-path=./gitleaks_reports/gitleaks.json --report-format=json --no-git
+  artifacts:
+    when: always
+    paths:
+      - gitleaks_reports
+      
+  only:
+    - develop
+    - release
+    - master
+    - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/

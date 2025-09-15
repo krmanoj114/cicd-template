@@ -1,0 +1,7 @@
+include:
+  - local: /stages/code-scan/code-scan-nodejs-v1.0.0.yml
+  #- local: /stages/dev-deployment/dev-deployment-aws-lambda-v1.0.0.yml
+  #- local: /stages/dev-deployment/dev-deployment-aws-lambda-v2.0.0.yml
+  #- local: /stages/uat-deployment/uat-deployment-aws-lambda-v1.0.0.yml
+  - local: /stages/prod-approval/prod-approval-v1.0.0.yml
+  #- local: /stages/prod-deployment/prod-deployment-aws-lambda-v1.0.0.yml

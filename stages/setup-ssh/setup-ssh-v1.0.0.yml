@@ -1,0 +1,14 @@
+.setup ssh:
+  stage: deployment
+  image: $SETUP_SSH_IMAGE
+  variables:
+  before_script:
+    - echo "configuring connection to target server ..."
+    - echo $SETUP_SSH_IMAGE
+    - echo "image:" 
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - eval $(ssh-agent -s)
+    - ssh-add <(echo "$SSH_PRIVATE_KEY")
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - '[[ -f /.dockerenv ]] && ssh-keyscan -H "$HOST_REMOTE_SERVER_DEV" > ~/.ssh/known_hosts'

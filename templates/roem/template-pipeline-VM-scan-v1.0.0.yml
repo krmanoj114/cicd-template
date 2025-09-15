@@ -1,0 +1,2 @@
+include:
+  - local: /stages/code-scan/code-scan-java-v1.0.0.yml

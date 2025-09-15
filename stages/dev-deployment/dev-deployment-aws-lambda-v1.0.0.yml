@@ -1,0 +1,10 @@
+deploy to DEV:
+  stage: dev deployment
+  image: $DOMAIN_NAME_TCR/golden-image/ubi8/nodejs-14:latest
+  before_script:
+    - npm config set prefix /usr/local
+    - npm install -g serverless
+  script:
+    - serverless deploy --stage production --verbose
+  only:
+    - develop

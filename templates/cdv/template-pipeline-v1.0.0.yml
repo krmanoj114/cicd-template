@@ -1,0 +1,3 @@
+include:
+  - local: /stages/setup-ssh/setup-ssh-v1.0.0.yml
+

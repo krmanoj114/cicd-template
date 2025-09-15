@@ -1,0 +1,10 @@
+promote approval PROD:
+  stage: prod approval
+  tags:
+    - docker
+  script:
+    - echo "Approved"
+  when: manual
+  allow_failure: false
+  only:
+    - /^v[0-9]\d*(\.[0-9]\d*)*$/

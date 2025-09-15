@@ -1,0 +1,8 @@
+deploy to PROD:
+  stage: prod deployment
+  # tags:
+  # - docker
+  script:
+    - echo "PROD Deploy"
+  only:
+    - /^v[0-9]\d*(\.[0-9]\d*)*$/

@@ -1,0 +1,3 @@
+include:
+  - local: /stages/code-scan/code-scan-java-v1.0.0.yml
+  - local: /stages/image-build/image-build-v1.0.0.yml

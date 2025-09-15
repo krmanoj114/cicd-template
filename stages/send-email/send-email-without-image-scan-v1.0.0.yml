@@ -1,0 +1,423 @@
+# send email:
+#   stage: send email
+#   allow_failure: true
+#   when: always
+#   needs:
+#     - job: sonarqube scan
+#     - job: gitleaks confidential scan
+#     - job: trivy scan all results
+
+#   before_script:
+#     - apk add ssmtp
+#   extends: .my_global_script
+#   artifacts:
+#     paths:
+#       - msg.txt
+#       - email_content.html
+
+#   only:
+#     - develop
+
+send email release:
+  tags:
+    - docker 
+  stage: send email
+  allow_failure: true
+  when: always
+  needs:
+    - job: sonarqube scan release
+    - job: gitleaks confidential scan release
+    - job: trivy scan release all results
+    - job: trivy scan release application dependencies critical, high
+    # - job: trivy scan release image dependencies critical, high
+  before_script:
+    - apk add ssmtp
+  extends: .my_global_script
+  artifacts:
+    paths:
+      - msg.txt
+      - email_content.html
+  only:
+    - release
+
+
+.my_global_script:
+  script:
+    - |
+       echo "<!DOCTYPE html>
+            <html>
+            <head>
+              <style>
+                body {
+                  font-family: Arial, sans-serif;
+                  line-height: 1.5;
+                  font-size: medium;
+                }
+
+                h1 {
+                  color: #333;
+                }
+
+                p {
+                  color: #555;
+                }
+
+                .t1 {
+                  color: #479ef5;
+                  font-size: 16px
+                }
+
+                .danger {
+                  color: red;
+                  font-weight: 100;
+                }
+              </style>
+            </head>
+
+            <body>
+
+              <body>
+
+                <pre>
+            This is an automated notification to inform you about the results of the Application Security Testing (AST).
+
+            <b>Project Name                : {{PROJECT_NAME}}
+            Project ID                  : $CI_PROJECT_ID
+            Security Team Group ID      : {{SECURITY_TEAM_GROUP_ID}}
+            Pipeline ID                 : $CI_PIPELINE_ID
+            Commit_Branch               : $CI_COMMIT_BRANCH
+            Commit Author               : $CI_COMMIT_AUTHOR
+            Build Id                    : $CI_BUILD_ID
+            Job Id                      : $CI_JOB_ID
+            Job Status                  : $CI_JOB_STATUS
+            Job Url                     : $CI_JOB_URL
+            Date of Analysis            : {{DATE}}</b>
+
+            <b class=\"t1\">SAST (Sonarqube)</b>
+
+            Quality Gate                : {{SONAR_QUALITY_GATE}}
+
+            Scan Status                 : {{SONAR_STATUS}}
+
+            <b>Bugs                        : {{SONAR_BUGS}} ({{SONAR_BUGS_RATING}})</b>  
+            <b class=\"danger\">  - Blocker                 : {{SONAR_BUGS_BLOCKER}}
+              - Critical                : {{SONAR_BUGS_CRITICAL}}</b>
+              - Major                   : {{SONAR_BUGS_MAJOR}}
+              - Minor                   : {{SONAR_BUGS_MINOR}}
+              - Info                    : {{SONAR_BUGS_INFO}}
+
+            <b>Vulnerabilities             : {{SONAR_VULNERABILITIES}} ({{SONAR_VULNERABILITIES_RATING}})</b>  
+            <b class=\"danger\">  - Blocker                 : {{SONAR_VULNERABILITIES_BLOCKER}}
+              - Critical                : {{SONAR_VULNERABILITIES_CRITICAL}}</b>
+              - Major                   : {{SONAR_VULNERABILITIES_MAJOR}}
+              - Minor                   : {{SONAR_VULNERABILITIES_MINOR}}
+              - Info                    : {{SONAR_VULNERABILITIES_INFO}}
+
+            <b>Hotspots Reviewed           : {{SONAR_HOTSPOTS_REVIEWED}} ({{SONAR_HOTSPOTS_REVIEWED_RATING}})</b>  
+
+            <b>Code Smells                 : {{SONAR_CODE_SMELL}} ({{SONAR_CODE_SMELL_RATING}})</b>   
+              - Blocker                 : {{SONAR_CODE_SMELL_BLOCKER}}
+              - Critical                : {{SONAR_CODE_SMELL_CRITICAL}}
+              - Major                   : {{SONAR_CODE_SMELL_MAJOR}}
+              - Minor                   : {{SONAR_CODE_SMELL_MINOR}}
+              - Info                    : {{SONAR_CODE_SMELL_INFO}}
+
+            <b class=\"danger\">Coverage                    : {{SONAR_COVERAGE}} 
+            Duplications                : {{SONAR_DUPLICATIONS}}</b>
+            Lines                       : {{SONAR_LINES}} 
+            Report Link                 : <a rel=\"stylesheet\" href=\"{{SONAR_REPORT_LINK}}\" title=\"{{SONAR_REPORT_LINK}}\">click</a>
+
+            --------------------------------------------------------
+
+            <b class=\"t1\">Secret Scan (Gitleaks)</b>
+
+            Scan Status                 : {{GITLEAK_STATUS}}
+            <b class=\"danger\">Total Issues Found          : {{GITLEAK_ISSUES}}</b>
+            Has Gitleaks Ignore File    : {{GITLEAK_IGNORE}}
+            <b class=\"danger\">Gitleaks Ignore Summary     : {{GITLEAK_IGNORE_SUMMARY}}</b>
+            Report Link                 : <a rel=\"stylesheet\" href=\"{{GITLEAK_REPORT_LINK}}\" title=\"{{GITLEAK_REPORT_LINK}}\">click</a>
+
+            --------------------------------------------------------
+
+            <b class=\"t1\">SCA (Trivy)</b>
+            Report Link Pipeline        : <a rel=\"stylesheet\" href=\"{{TRIVY_REPORT_LINK_PIPELINE}}\" title=\"{{TRIVY_REPORT_LINK_PIPELINE}}\">click</a>
+
+            <b>Application Dependencies</b>
+            Scan Status                 : {{TRIVY_PACKAGE_STATUS}}
+            <b>Total Issues Found          : {{TRIVY_PACKAGE_TOTAL}}</b>
+            <b class=\"danger\">  - Critical Severity       : {{TRIVY_PACKAGE_CRITICAL}}
+              - High Severity           : {{TRIVY_PACKAGE_HIGH}}</b>
+              - Medium Severity         : {{TRIVY_PACKAGE_MEDIUM}}
+              - Low Severity            : {{TRIVY_PACKAGE_LOW}}
+              - Unknown Severity        : {{TRIVY_PACKAGE_UNKNOWN}}
+
+
+
+            <b>Image Dependencies</b>
+            Scan Status                 : {{TRIVY_OS_STATUS}}
+            <b>Total Issues Found          : {{TRIVY_OS_TOTAL}}</b>
+            <b class=\"danger\">  - Critical Severity       : {{TRIVY_OS_CRITICAL}}
+              - High Severity           : {{TRIVY_OS_HIGH}}</b>
+              - Medium Severity         : {{TRIVY_OS_MEDIUM}}
+              - Low Severity            : {{TRIVY_OS_LOW}}
+              - Unknown Severity        : {{TRIVY_OS_UNKNOWN}}
+            <!-- Report Link Pipeline        : <a rel=\"stylesheet\" href=\"{{TRIVY_REPORT_LINK_PIPELINE}}\" title=\"{{TRIVY_REPORT_LINK_PIPELINE}}\">click</a> -->
+            <!-- Report Link Harbor          : <a rel=\"stylesheet\" href=\"{{GITLEAK_REPORT_LINK}}\" title=\"{{GITLEAK_REPORT_LINK}}\">click</a> -->
+
+            Please review the AST results and take appropriate actions to address the identified security issues in a timely manner.
+                </pre>
+              </body>
+            </body>
+
+            </html>" > email_content.html
+    - cat email_content.html
+
+    - apk add --no-cache curl jq tzdata
+    - | # Build the core smtp configuration
+      echo $GITLAB_USER_NAME
+      echo "root=noreply@tdem.toyota-asia.com" > /etc/ssmtp/ssmtp.conf
+      echo "mailhub=smtp.ap.toyota-asia.com:25" >> /etc/ssmtp/ssmtp.conf
+      echo "FromLineOverride=YES" >> /etc/ssmtp/ssmtp.conf
+      # echo "AuthUser=EMAIL_SERVER_USERNAME" >> /etc/ssmtp/ssmtp.conf
+      # echo "AuthPass=EMAIL_SERVER_PASSWORD" >> /etc/ssmtp/ssmtp.conf
+      echo "UseTLS=false" >> /etc/ssmtp/ssmtp.conf
+      echo "Debug=YES" >> /etc/ssmtp/ssmtp.conf
+
+    - |
+      export MEMBER_DEVSECOPS=$(curl -k $CI_API_V4_URL/groups/"$SECURITY_TEAM_GROUP_ID"/members -H "Authorization: Bearer oGg5yWxaUy2SmNBLzcBo"  )
+    - echo "$MEMBER_DEVSECOPS"
+    - echo "$SECURITY_TEAM_GROUP_ID"
+    - echo $SECURITY_TEAM_GROUP_ID
+    - |
+      echo 'To:' > ./receiver.txt
+      echo "$MEMBER_DEVSECOPS" | jq -c '.[]' | while IFS= read -r json_object; 
+      do
+        id=$(echo "$json_object" | jq -r '.id')
+        EMAIL_USER=$(curl -k $CI_API_V4_URL/users?id=$id -H "Authorization: Bearer oGg5yWxaUy2SmNBLzcBo"  | jq '.[0].email')
+        echo $EMAIL_USER, >> ./receiver.txt
+      done
+      echo $(cat ./receiver.txt)
+
+    - export TZ=Asia/Bangkok
+    - export DATE=$(date "+%Y-%m-%d %H:%M:%S")
+
+
+   #SAST (Sonarqube) - Scan Status 
+    - export SONAR_STATUS=$(cat ./sonar_job_status.txt)
+
+    #quality gate
+    - |
+      export SONAR_QUALITY_GATE=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/qualitygates/get_by_project?project=$PROJECT_NAME-$SERVICE_NAME" | jq ' .qualityGate.name')
+
+    #SAST (Sonarqube) - Bugs
+    - |
+      export SONAR_BUGS_ALL=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/issues/search?componentKeys=$PROJECT_NAME-$SERVICE_NAME&types=BUG&facets=severities&ps=1")
+    - export SONAR_BUGS=$(echo $SONAR_BUGS_ALL | jq '.total')
+    - export SONAR_BUGS_BLOCKER=$(echo $SONAR_BUGS_ALL | jq '.facets[0].values[] | select (.val == "BLOCKER") | .count')
+    - export SONAR_BUGS_CRITICAL=$(echo $SONAR_BUGS_ALL | jq '.facets[0].values[] | select (.val == "CRITICAL") | .count')
+    - export SONAR_BUGS_MAJOR=$(echo $SONAR_BUGS_ALL | jq '.facets[0].values[] | select (.val == "MAJOR") | .count')
+    - export SONAR_BUGS_MINOR=$(echo $SONAR_BUGS_ALL | jq '.facets[0].values[] | select (.val == "MINOR") | .count')
+    - export SONAR_BUGS_INFO=$(echo $SONAR_BUGS_ALL | jq '.facets[0].values[] | select (.val == "INFO") | .count')
+    - |
+      export SONAR_BUGS_RATING=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/measures/component?component=$PROJECT_NAME-$SERVICE_NAME&metricKeys=reliability_rating" | jq ' if .component.measures[0].value == "1.0" then "A" elif .component.measures[0].value == "2.0" then "B" elif .component.measures[0].value == "3.0" then "C" elif .component.measures[0].value == "4.0" then "D" else "E" end')
+
+     #SAST (Sonarqube) - Vulnerabilities
+    - |
+      export SONAR_VULNERABILITIES_ALL=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/issues/search?componentKeys=$PROJECT_NAME-$SERVICE_NAME&types=VULNERABILITY&facets=severities&ps=1")
+    - export SONAR_VULNERABILITIES=$(echo $SONAR_VULNERABILITIES_ALL | jq '.total')
+    - export SONAR_VULNERABILITIES_BLOCKER=$(echo $SONAR_VULNERABILITIES_ALL | jq '.facets[0].values[] | select (.val == "BLOCKER") | .count')
+    - export SONAR_VULNERABILITIES_CRITICAL=$(echo $SONAR_VULNERABILITIES_ALL | jq '.facets[0].values[] | select (.val == "CRITICAL") | .count')
+    - export SONAR_VULNERABILITIES_MAJOR=$(echo $SONAR_VULNERABILITIES_ALL | jq '.facets[0].values[] | select (.val == "MAJOR") | .count')
+    - export SONAR_VULNERABILITIES_MINOR=$(echo $SONAR_VULNERABILITIES_ALL | jq '.facets[0].values[] | select (.val == "MINOR") | .count')
+    - export SONAR_VULNERABILITIES_INFO=$(echo $SONAR_VULNERABILITIES_ALL | jq '.facets[0].values[] | select (.val == "INFO") | .count')
+    - |
+      export SONAR_VULNERABILITIES_RATING=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/measures/component?component=$PROJECT_NAME-$SERVICE_NAME&metricKeys=security_rating" | 
+      jq ' if .component.measures[0].value == "1.0" then "A" elif .component.measures[0].value == "2.0" then "B" elif .component.measures[0].value == "3.0" then "C" elif .component.measures[0].value == "4.0" then "D" else "E" end')
+
+
+    #SAST (Sonarqube) - Hotspots Reviewed
+    - |
+      export SONAR_HOTSPOTS_REVIEWED=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/hotspots/search?projectKey=$PROJECT_NAME-$SERVICE_NAME" | jq '.paging.total')
+    - |
+      export SONAR_HOTSPOTS_REVIEWED_RATING=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/measures/component?component=$PROJECT_NAME-$SERVICE_NAME&metricKeys=security_review_rating" | 
+      jq ' if .component.measures[0].value == "1.0" then "A" elif .component.measures[0].value == "2.0" then "B" elif .component.measures[0].value == "3.0" then "C" elif .component.measures[0].value == "4.0" then "D" else "E" end')
+
+
+    #SAST (Sonarqube) - Code Smells
+    - |
+      export SONAR_CODE_SMELL_ALL=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/issues/search?componentKeys=$PROJECT_NAME-$SERVICE_NAME&types=CODE_SMELL&facets=severities&ps=1")
+    - export SONAR_CODE_SMELL=$(echo $SONAR_CODE_SMELL_ALL | jq '.total')
+    - export SONAR_CODE_SMELL_BLOCKER=$(echo $SONAR_CODE_SMELL_ALL | jq '.facets[0].values[] | select (.val == "BLOCKER") | .count')
+    - export SONAR_CODE_SMELL_CRITICAL=$(echo $SONAR_CODE_SMELL_ALL | jq '.facets[0].values[] | select (.val == "CRITICAL") | .count')
+    - export SONAR_CODE_SMELL_MAJOR=$(echo $SONAR_CODE_SMELL_ALL | jq '.facets[0].values[] | select (.val == "MAJOR") | .count')
+    - export SONAR_CODE_SMELL_MINOR=$(echo $SONAR_CODE_SMELL_ALL | jq '.facets[0].values[] | select (.val == "MINOR") | .count')
+    - export SONAR_CODE_SMELL_INFO=$(echo $SONAR_CODE_SMELL_ALL | jq '.facets[0].values[] | select (.val == "INFO") | .count')
+    - |
+      export SONAR_CODE_SMELL_RATING=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/measures/component?component=$PROJECT_NAME-$SERVICE_NAME&metricKeys=sqale_rating" | 
+      jq ' if .component.measures[0].value == "1.0" then "A" elif .component.measures[0].value == "2.0" then "B" elif .component.measures[0].value == "3.0" then "C" elif .component.measures[0].value == "4.0" then "D" else "E" end')
+
+    
+    #SAST (Sonarqube) - Code Coverage
+    - |
+      export SONAR_COVERAGE=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/measures/component?component=$PROJECT_NAME-$SERVICE_NAME&metricKeys=coverage" | jq '.component.measures[0].value')
+    
+    
+    #SAST (Sonarqube) - Code Duplications
+    - |
+      export SONAR_DUPLICATIONS=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/measures/component?component=$PROJECT_NAME-$SERVICE_NAME&metricKeys=duplicated_lines_density" | jq '.component.measures[0].value')
+    
+    #SAST (Sonarqube) - Lines
+    - |
+      export SONAR_LINES=$(curl -k -u $SONARQUBE_TOKEN: "https://$DOMAIN_NAME_SAST/api/measures/component?component=$PROJECT_NAME-$SERVICE_NAME&metricKeys=ncloc" | jq '.component.measures[0].value')
+
+    
+    #SAST (Sonarqube) - Report Link
+    - export SONAR_REPORT_LINK=$(echo "https://$DOMAIN_NAME_SAST/dashboard?id=$PROJECT_NAME-$SERVICE_NAME")
+
+    
+    #Secret Scan (Gitleaks) - Scan Status
+    - export GITLEAK_STATUS=$(cat ./gitleak_status.txt)
+
+
+    #Secret Scan (Gitleaks) - Issues
+    - export GITLEAK_ISSUES=$(cat ./gitleaks_reports/gitleaks.json | jq length )
+
+
+    #Secret Scan (Gitleaks) - Ignore
+    - if test -f .gitleaksignore; then export GITLEAK_IGNORE=true; else export GITLEAK_IGNORE=false; fi
+
+
+    #Secret Scan (Gitleaks) - Ignore Summary
+    - export GITLEAK_IGNORE_SUMMARY=$(grep -v '^[[:space:]]*$' .gitleaksignore | wc -l)
+
+
+    #Secret Scan (Gitleaks) - Report Link
+    - export GITLEAK_REPORT_LINK=$(cat ./gitleak_report_link.txt) 
+
+
+    #SCA (Trivy) - Scan Package Status
+    - export TRIVY_PACKAGE_STATUS=$(cat ./trivy_package_status.txt)
+
+
+    #SCA (Trivy) - Scan Package All
+    - export TRIVY_PACKAGE_TOTAL=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "lang-pkgs") | .Vulnerabilities[] | length ' | wc -l)
+    - export TRIVY_PACKAGE_CRITICAL=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "lang-pkgs") | .Vulnerabilities[] |  select (.Severity == "CRITICAL") | length ' | wc -l)
+    - export TRIVY_PACKAGE_HIGH=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "lang-pkgs") | .Vulnerabilities[] |  select (.Severity == "HIGH") |  length ' | wc -l)
+    - export TRIVY_PACKAGE_MEDIUM=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "lang-pkgs") | .Vulnerabilities[] |  select (.Severity == "MEDIUM") | length ' | wc -l)
+    - export TRIVY_PACKAGE_LOW=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "lang-pkgs") | .Vulnerabilities[] |  select (.Severity == "LOW") | length ' | wc -l)
+    - export TRIVY_PACKAGE_LOW=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "lang-pkgs") | .Vulnerabilities[] |  select (.Severity == "LOW") | length ' | wc -l)
+    - export TRIVY_PACKAGE_UNKNOWN=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "lang-pkgs") | .Vulnerabilities[] |  select (.Severity == "UNKNOWN") | length ' | wc -l)
+
+
+    #SCA (Trivy) - Scan Os Status
+    - if test -f ./trivy_os_status.txt; then export TRIVY_OS_STATUS=$(cat ./trivy_os_status.txt); else export TRIVY_OS_STATUS='N/A'; fi
+
+    
+    #SCA (Trivy) - Scan All
+    # - export TRIVY_OS_TOTAL=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "os-pkgs") | .Vulnerabilities[] | length ' | wc -l)
+    - if test -f ./trivy_os_status.txt; then export TRIVY_OS_TOTAL=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "os-pkgs") | .Vulnerabilities[] | length ' | wc -l); else export TRIVY_OS_TOTAL='N/A'; fi
+    - if test -f ./trivy_os_status.txt; then export TRIVY_OS_CRITICAL=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "os-pkgs") | .Vulnerabilities[] |  select (.Severity == "CRITICAL") | length ' | wc -l); else export TRIVY_OS_CRITICAL='N/A'; fi
+    - if test -f ./trivy_os_status.txt; then export TRIVY_OS_HIGH=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "os-pkgs") | .Vulnerabilities[] |  select (.Severity == "HIGH") |  length ' | wc -l); else export TRIVY_OS_HIGH='N/A'; fi
+    - if test -f ./trivy_os_status.txt; then export TRIVY_OS_MEDIUM=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "os-pkgs") | .Vulnerabilities[] |  select (.Severity == "MEDIUM") | length ' | wc -l); else export TRIVY_OS_MEDIUM='N/A'; fi
+    - if test -f ./trivy_os_status.txt; then export TRIVY_OS_LOW=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "os-pkgs") | .Vulnerabilities[] |  select (.Severity == "LOW") | length ' | wc -l); else export TRIVY_OS_LOW='N/A'; fi
+    - if test -f ./trivy_os_status.txt; then export TRIVY_OS_UNKNOWN=$(cat gl-container-scanning-report.json | jq -c '.Results[] | select (.Class == "os-pkgs") | .Vulnerabilities[] |  select (.Severity == "UNKNOWN") | length ' | wc -l); else export TRIVY_OS_UNKNOWN='N/A'; fi
+    - export TRIVY_REPORT_LINK_PIPELINE=$(cat ./trivy_report_link.txt)
+
+
+    - echo DATE $DATE
+    - echo SONAR_STATUS $SONAR_STATUS
+    - echo SONAR_QUALITY_GATE $SONAR_QUALITY_GATE
+    - echo SONAR_BUGS $SONAR_BUGS
+    - echo SONAR_VULNERABILITIES $SONAR_VULNERABILITIES
+    - echo SONAR_HOTSPOTS_REVIEWED $SONAR_HOTSPOTS_REVIEWED
+    - echo SONAR_CODE_SMELL $SONAR_CODE_SMELL
+    - echo SONAR_COVERAGE $SONAR_COVERAGE
+    - echo SONAR_DUPLICATIONS $SONAR_DUPLICATIONS
+    - echo SONAR_LINES $SONAR_LINES
+    - echo SONAR_REPORT_LINK $SONAR_REPORT_LINK
+
+    - echo GITLEAK_STATUS $GITLEAK_STATUS
+    - echo GITLEAK_ISSUES $GITLEAK_ISSUES
+    - echo GITLEAK_IGNORE $GITLEAK_IGNORE
+    - echo GITLEAK_IGNORE_SUMMARY $GITLEAK_IGNORE_SUMMARY
+    - echo GITLEAK_REPORT_LINK $GITLEAK_REPORT_LINK
+
+    - echo TRIVY_PACKAGE_STATUS $TRIVY_PACKAGE_STATUS
+    - echo TRIVY_PACKAGE_TOTAL $TRIVY_PACKAGE_TOTAL
+    - echo TRIVY_PACKAGE_CRITICAL $TRIVY_PACKAGE_CRITICAL
+    - echo TRIVY_PACKAGE_HIGH $TRIVY_PACKAGE_HIGH
+    - echo TRIVY_PACKAGE_MEDIUM $TRIVY_PACKAGE_MEDIUM
+    - echo TRIVY_PACKAGE_LOW $TRIVY_PACKAGE_LOW
+    - echo TRIVY_PACKAGE_UNKNOWN $TRIVY_PACKAGE_UNKNOWN
+
+    - echo TRIVY_OS_STATUS $TRIVY_OS_STATUS
+    - echo TRIVY_OS_TOTAL $TRIVY_OS_TOTAL
+    - echo TRIVY_OS_CRITICAL $TRIVY_OS_CRITICAL
+    - echo TRIVY_OS_HIGH $TRIVY_OS_HIGH
+    - echo TRIVY_OS_MEDIUM $TRIVY_OS_MEDIUM
+    - echo TRIVY_OS_LOW $TRIVY_OS_LOW
+    - echo TRIVY_OS_UNKNOWN $TRIVY_OS_UNKNOWN
+    - echo TRIVY_REPORT_LINK_PIPELINE $TRIVY_REPORT_LINK_PIPELINE
+
+    - "echo 'From: noreply@tdem.toyota-asia.com' >> msg.txt" # Build the message
+    - echo $(cat ./receiver.txt | sed "s/[\"]//g") >> msg.txt
+    - "echo 'To: ashish_kar_fth@tdem.toyota-asia.com' >> msg.txt"
+    - "echo 'Subject: SonarQube Scan' >> msg.txt"
+    - "echo 'Content-Type: text/html; charset=\"utf8\"' >> msg.txt"
+    - echo "" >> msg.txt
+    - sed 
+      -e "s/{{PROJECT_NAME}}/$PROJECT_NAME-$SERVICE_NAME/g"
+      -e "s/{{PROJECT_ID}}/$PROJECT_ID/g"
+      -e "s/{{SECURITY_TEAM_GROUP_ID}}/$SECURITY_TEAM_GROUP_ID/g"
+      -e "s/{{DATE}}/$DATE/g" 
+      -e "s|{{SONAR_STATUS}}|$SONAR_STATUS|g" 
+      -e "s|{{SONAR_QUALITY_GATE}}|$SONAR_QUALITY_GATE|g" 
+      -e "s|{{SONAR_BUGS_RATING}}|$SONAR_BUGS_RATING|g"
+      -e "s/{{SONAR_BUGS}}/$SONAR_BUGS/g"
+      -e "s/{{SONAR_BUGS_BLOCKER}}/$SONAR_BUGS_BLOCKER/g"
+      -e "s/{{SONAR_BUGS_CRITICAL}}/$SONAR_BUGS_CRITICAL/g"
+      -e "s/{{SONAR_BUGS_MAJOR}}/$SONAR_BUGS_MAJOR/g"
+      -e "s/{{SONAR_BUGS_MINOR}}/$SONAR_BUGS_MINOR/g"
+      -e "s/{{SONAR_BUGS_INFO}}/$SONAR_BUGS_INFO/g"
+      -e "s|{{SONAR_VULNERABILITIES_RATING}}|$SONAR_VULNERABILITIES_RATING|g"
+      -e "s/{{SONAR_VULNERABILITIES}}/$SONAR_VULNERABILITIES/g"
+      -e "s/{{SONAR_VULNERABILITIES_BLOCKER}}/$SONAR_VULNERABILITIES_BLOCKER/g"
+      -e "s/{{SONAR_VULNERABILITIES_CRITICAL}}/$SONAR_VULNERABILITIES_CRITICAL/g"
+      -e "s/{{SONAR_VULNERABILITIES_MAJOR}}/$SONAR_VULNERABILITIES_MAJOR/g"
+      -e "s/{{SONAR_VULNERABILITIES_MINOR}}/$SONAR_VULNERABILITIES_MINOR/g"
+      -e "s/{{SONAR_VULNERABILITIES_INFO}}/$SONAR_VULNERABILITIES_INFO/g"
+      -e "s|{{SONAR_HOTSPOTS_REVIEWED_RATING}}|$SONAR_HOTSPOTS_REVIEWED_RATING|g"
+      -e "s/{{SONAR_HOTSPOTS_REVIEWED}}/$SONAR_HOTSPOTS_REVIEWED/g" 
+      -e "s|{{SONAR_CODE_SMELL_RATING}}|$SONAR_CODE_SMELL_RATING|g"
+      -e "s/{{SONAR_CODE_SMELL}}/$SONAR_CODE_SMELL/g" 
+      -e "s/{{SONAR_CODE_SMELL_BLOCKER}}/$SONAR_CODE_SMELL_BLOCKER/g"
+      -e "s/{{SONAR_CODE_SMELL_CRITICAL}}/$SONAR_CODE_SMELL_CRITICAL/g"
+      -e "s/{{SONAR_CODE_SMELL_MAJOR}}/$SONAR_CODE_SMELL_MAJOR/g"
+      -e "s/{{SONAR_CODE_SMELL_MINOR}}/$SONAR_CODE_SMELL_MINOR/g"
+      -e "s/{{SONAR_CODE_SMELL_INFO}}/$SONAR_CODE_SMELL_INFO/g"
+      -e "s/{{SONAR_COVERAGE}}/$SONAR_COVERAGE/g" 
+      -e "s/{{SONAR_DUPLICATIONS}}/$SONAR_DUPLICATIONS/g" 
+      -e "s/{{SONAR_LINES}}/$SONAR_LINES/g" 
+      -e "s|{{SONAR_REPORT_LINK}}|$SONAR_REPORT_LINK|g"
+      -e "s|{{GITLEAK_STATUS}}|$GITLEAK_STATUS|g" 
+      -e "s/{{GITLEAK_ISSUES}}/$GITLEAK_ISSUES/g" 
+      -e "s/{{GITLEAK_IGNORE}}/$GITLEAK_IGNORE/g"
+      -e "s/{{GITLEAK_IGNORE_SUMMARY}}/$GITLEAK_IGNORE_SUMMARY/g"
+      -e "s|{{GITLEAK_REPORT_LINK}}|$GITLEAK_REPORT_LINK|g"
+      -e "s|{{TRIVY_PACKAGE_STATUS}}|$TRIVY_PACKAGE_STATUS|g"
+      -e "s/{{TRIVY_PACKAGE_TOTAL}}/$TRIVY_PACKAGE_TOTAL/g"
+      -e "s/{{TRIVY_PACKAGE_CRITICAL}}/$TRIVY_PACKAGE_CRITICAL/g"
+      -e "s/{{TRIVY_PACKAGE_HIGH}}/$TRIVY_PACKAGE_HIGH/g"
+      -e "s/{{TRIVY_PACKAGE_MEDIUM}}/$TRIVY_PACKAGE_MEDIUM/g"
+      -e "s/{{TRIVY_PACKAGE_LOW}}/$TRIVY_PACKAGE_LOW/g"
+      -e "s/{{TRIVY_PACKAGE_UNKNOWN}}/$TRIVY_PACKAGE_UNKNOWN/g"
+      -e "s|{{TRIVY_OS_STATUS}}|$TRIVY_OS_STATUS|g"
+      -e "s|{{TRIVY_OS_TOTAL}}|$TRIVY_OS_TOTAL|g"
+      -e "s|{{TRIVY_OS_CRITICAL}}|$TRIVY_OS_CRITICAL|g"
+      -e "s|{{TRIVY_OS_HIGH}}|$TRIVY_OS_HIGH|g"
+      -e "s|{{TRIVY_OS_MEDIUM}}|$TRIVY_OS_MEDIUM|g"
+      -e "s|{{TRIVY_OS_LOW}}|$TRIVY_OS_LOW|g"
+      -e "s|{{TRIVY_OS_UNKNOWN}}|$TRIVY_OS_UNKNOWN|g"
+      -e "s|{{TRIVY_REPORT_LINK_PIPELINE}}|$TRIVY_REPORT_LINK_PIPELINE|g"
+      email_content.html >> msg.txt
+    - cat msg.txt | ssmtp -t  # Send the email

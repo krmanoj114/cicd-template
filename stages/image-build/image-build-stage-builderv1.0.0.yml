@@ -1,0 +1,41 @@
+#22/09/2022: This job does not use, no application use it. 
+#This job can be remove
+
+docker build:
+  stage: image build
+#  image: docker:dind
+  image: $DOMAIN_NAME_TCR/hubdocker/library/docker
+  tags:
+    - docker
+  before_script:
+    - mkdir ./app_image
+  variables:
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+  script:
+    - docker build --target $BUILD_TARGET -t $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION .
+    - docker save -o ./app_image/$SERVICE_NAME.tar $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION
+  artifacts:
+    paths:
+      - ./app_image/$SERVICE_NAME.tar
+  only:
+    - develop
+    - release
+
+docker build:hotfix:
+  stage: image build
+#  image: docker:dind
+  image: $DOMAIN_NAME_TCR/hubdocker/library/docker
+  tags:
+    - docker
+  before_script:
+    - mkdir ./app_image
+  variables:
+    TAG_DEV_VERSION: $CI_COMMIT_BRANCH
+  script:
+    - docker build --target $BUILD_TARGET -t $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION .
+    - docker save -o ./app_image/$SERVICE_NAME.tar $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION
+  artifacts:
+    paths:
+      - ./app_image/$SERVICE_NAME.tar
+  only:
+    - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/

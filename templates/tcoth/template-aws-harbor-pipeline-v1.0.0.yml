@@ -1,0 +1,15 @@
+include:
+# ignore talisman --by request app team, 23/05/2022
+#  - local: /stages/code-scan/code-scan-nodejs-v1.0.0.yml
+  - local: stages/code-scan/code-scan-no-talisman-v1.0.0.yml
+
+# remark the image build job, by request app team, 02/06/2022 - APP team will implement and custom it by themselves in gitlab-ci.yml file
+#  - local: /stages/image-build/image-build-v1.0.0.yml
+  
+  - local: /stages/image-scan/image-scan-v1.0.0.yml
+  - local: /stages/image-push/image-push-v1.0.0.yml
+#  - local: /stages/dev-deployment/dev-deployment-v1.0.0.yml
+  - local: /stages/prod-approval/prod-approval-v1.0.0.yml
+  # - local: /stages/prod-promote/prod-promote-v1.0.0.yml
+  - local: /stages/prod-promote/dev-to-prod-promote-v1.0.0.yml
+#  - local: /stages/prod-deployment/prod-deployment-v1.0.0.yml

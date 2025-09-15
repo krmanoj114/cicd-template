@@ -1,0 +1,83 @@
+sonarqube scan:
+  stage: code scan
+  image: $DOMAIN_NAME_TCR/hubdocker/sonarsource/sonar-scanner-cli:latest
+  tags:
+    - docker
+  variables:
+    SONAR_SCANNER_OPTS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/cacerts -Djavax.net.ssl.trustStorePassword=changeit
+  script:
+    - echo parameter $SONAR_CONFIG
+    - sonar-scanner -Dsonar.projectKey=$PROJECT_NAME-$SERVICE_NAME -Dsonar.sources=. -Dsonar.host.url=https://$DOMAIN_NAME_SAST -Dsonar.login=$SONARQUBE_TOKEN -Dsonar.qualitygate.wait=true $SONAR_CONFIG
+  allow_failure: true
+  only:
+    - develop
+
+
+sonarqube scan release:
+  stage: code scan
+  image: $DOMAIN_NAME_TCR/hubdocker/sonarsource/sonar-scanner-cli:latest
+  tags:
+    - docker
+  variables:
+    SONAR_SCANNER_OPTS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/cacerts -Djavax.net.ssl.trustStorePassword=changeit
+  script:
+    - echo parameter $SONAR_CONFIG
+    - sonar-scanner -Dsonar.projectKey=$PROJECT_NAME-$SERVICE_NAME -Dsonar.sources=. -Dsonar.host.url=https://$DOMAIN_NAME_SAST -Dsonar.login=$SONARQUBE_TOKEN -Dsonar.qualitygate.wait=true $SONAR_CONFIG
+  allow_failure: true
+  after_script:
+    - echo "$CI_JOB_STATUS" > ./sonar_job_status.txt
+  artifacts:
+    when: always
+    paths:
+      - ./sonar_job_status.txt
+  only:
+    - release
+    - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/
+    
+
+gitleaks confidential scan:
+  stage: code scan
+  image: 
+    name: $DOMAIN_NAME_TCR/golden-image/zricethezav/gitleaks:latest
+    entrypoint: [""]
+  tags:
+    - docker  
+  script:
+    - echo "starting gitleaks scan"
+    - mkdir gitleaks_reports
+    - echo parameter $SOURCE_SCAN_PATH 
+    - gitleaks detect -v --source=$SOURCE_SCAN_PATH --report-path=./gitleaks_reports/gitleaks.json --report-format=json --no-git
+  allow_failure: true
+  artifacts:
+    when: always
+    paths:
+      - gitleaks_reports
+  only:
+    - develop
+
+
+gitleaks confidential scan release:
+  stage: code scan
+  image: 
+    name: $DOMAIN_NAME_TCR/golden-image/zricethezav/gitleaks:latest
+    entrypoint: [""]
+  tags:
+    - docker  
+  script:
+    - echo "starting gitleaks scan"
+    - mkdir gitleaks_reports
+    - echo parameter $SOURCE_SCAN_PATH 
+    - gitleaks detect -v --source=$SOURCE_SCAN_PATH --report-path=./gitleaks_reports/gitleaks.json --report-format=json --no-git
+  allow_failure: true
+  after_script:
+    - echo "$CI_JOB_STATUS" > ./gitleak_status.txt
+    - echo "$CI_JOB_URL" > ./gitleak_report_link.txt
+  artifacts:
+    when: always
+    paths:
+      - gitleaks_reports
+      - ./gitleak_status.txt
+      - ./gitleak_report_link.txt
+  only:
+    - release
+    - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/

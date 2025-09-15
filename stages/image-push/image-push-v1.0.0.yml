@@ -1,0 +1,44 @@
+docker push:
+  stage: image push
+#  image: docker:dind
+  image: $DOMAIN_NAME_TCR/hubdocker/library/docker
+  tags:
+    - docker
+  variables:
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+  #  TAG_UAT_VERSION: $SERVICE_VERSION-rc    
+  script:
+    - docker login $DOMAIN_NAME_TCR -u $TCR_ROBOT_ACCOUNT -p $TCR_ROBOT_TOKEN
+    - docker load -i ./app_image/$SERVICE_NAME.tar
+    - docker push $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION
+#    - docker tag $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_UAT_VERSION
+#    - docker push $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_UAT_VERSION
+#    - docker rmi $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION
+    - docker image rm -f $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION
+#    - docker image rm -f $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_UAT_VERSION
+
+  only:
+    - develop
+    - release
+
+docker push:hotfix:
+  stage: image push
+#  image: docker:dind
+  image: $DOMAIN_NAME_TCR/hubdocker/library/docker
+  tags:
+    - docker
+  variables:
+    TAG_HOTFIX_VERSION: $CI_COMMIT_BRANCH
+    TAG_LATEST: "latest"
+  script:
+    - docker login $DOMAIN_NAME_TCR -u $TCR_ROBOT_ACCOUNT -p $TCR_ROBOT_TOKEN
+    - docker load -i ./app_image/$SERVICE_NAME.tar
+    - docker push $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_HOTFIX_VERSION
+    - docker tag $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_HOTFIX_VERSION $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_LATEST
+    - docker push $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_LATEST
+  #  - docker rmi $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_LATEST
+  #  - docker rmi $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_HOTFIX_VERSION
+    - docker image rm -f $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_LATEST
+    - docker image rm -f $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_HOTFIX_VERSION   
+  only:
+    - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/

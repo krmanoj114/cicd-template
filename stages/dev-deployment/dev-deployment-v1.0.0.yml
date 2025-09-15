@@ -1,0 +1,32 @@
+deploy to DEV:
+  stage: dev deployment
+  image: $DOMAIN_NAME_TCR/hubdocker/openshift/origin-cli
+  tags:
+    - docker
+  variables:
+    LATEST_TAG: "latest"
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+  before_script:
+    - oc login "$OCP_NONPROD_URL" --token="$OCP_TOKEN_DEV" --insecure-skip-tls-verify
+    - oc project $OCP_NAMESPACE_DEV 2> /dev/null || oc new-project $OCP_NAMESPACE_DEV
+  script:
+    - oc tag -d $SERVICE_NAME:$LATEST_TAG -n $OCP_NAMESPACE_DEV &> /dev/null || true
+    - oc tag $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION $SERVICE_NAME:$LATEST_TAG -n $OCP_NAMESPACE_DEV
+    - sleep 30
+    - |
+      STATE=`oc get pod --selector deploymentconfig=$SERVICE_NAME -o custom-columns=STATUS:.status.phase --no-headers --sort-by=.metadata.creationTimestamp | grep -m1 ^`
+      COUNT=0
+      while [ "$STATE" != "Running" ]
+      do
+      if [ $COUNT == 6 ] ; then
+          exit 1
+      fi
+      COUNT=`expr $COUNT + 1`
+      sleep 30
+      echo "Sleep 30s"
+      STATE=`oc get pod --selector deploymentconfig=$SERVICE_NAME -o custom-columns=STATUS:.status.phase --no-headers --sort-by=.metadata.creationTimestamp | grep -m1 ^`
+      echo $STATE
+      done
+      echo Done
+  only:
+    - develop

@@ -1,0 +1,4 @@
+include:
+  - local: /stages/code-scan/code-scan-java-v1.0.0.yml
+  - local: /stages/artifact-scan/artifact-scan-dir-build-v1.0.0.yml
+  - local: /stages/artifact-push/artifact-push-repo-v1.0.0.yml

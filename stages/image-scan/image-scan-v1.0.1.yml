@@ -1,0 +1,58 @@
+trivy scan:
+  stage: image scan
+  image:
+    name: $DOMAIN_NAME_TCR/hubdocker/aquasec/trivy:latest
+    entrypoint: [""]
+  tags:
+    - docker
+  variables:
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+    TRIVY_TIMEOUT: 30m
+  allow_failure: true
+  script:
+    - apk add --no-cache curl docker-cli
+    #- docker login $DOMAIN_NAME_TCR -u $ROBOT_ACCOUNT -p $ROBOT_TOKEN
+    # Load local image from tar file
+    - docker load -i ./app_image/$SERVICE_NAME.tar
+    # Check image exists
+    - docker images | grep $PROJECT_NAME/$SERVICE_NAME
+    - trivy --version
+    - time trivy image --clear-cache
+    - time trivy image --download-db-only --no-progress
+    # --severity UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL
+    - time trivy image --exit-code 0 --severity $TRIVY_SEVERITY --no-progress "$DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION" --timeout $TRIVY_TIMEOUT
+  cache:
+    paths:
+      - .trivycache/
+  only:
+    - develop
+    - release
+
+trivy scan:hotfix:
+  stage: image scan
+  image:
+    name: $DOMAIN_NAME_TCR/hubdocker/aquasec/trivy:latest
+    entrypoint: [""]
+  tags:
+    - docker
+  variables:
+    TAG_DEV_VERSION: $CI_COMMIT_BRANCH
+    TRIVY_TIMEOUT: 30m
+  allow_failure: true
+  script:
+    - apk add --no-cache curl docker-cli
+    #- docker login $DOMAIN_NAME_TCR -u $ROBOT_ACCOUNT -p $ROBOT_TOKEN
+    # Load local image from tar file
+    - docker load -i ./app_image/$SERVICE_NAME.tar
+    # Check image exists
+    - docker images | grep $PROJECT_NAME/$SERVICE_NAME
+    - trivy --version
+    - time trivy image --clear-cache
+    - time trivy image --download-db-only --no-progress
+    # --severity UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL
+    - time trivy image --exit-code 0 --severity $TRIVY_SEVERITY --no-progress "$DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION" --timeout $TRIVY_TIMEOUT
+  cache:
+    paths:
+      - .trivycache/
+  only:
+    - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/

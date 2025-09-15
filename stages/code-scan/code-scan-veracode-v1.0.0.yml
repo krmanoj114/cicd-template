@@ -1,0 +1,49 @@
+code-scan:
+    stage: code scan
+    image: $DOMAIN_NAME_TCR/hubdocker/veracode/api-wrapper-java
+    tags:
+      - docker
+    script:
+        - java -jar /opt/veracode/api-wrapper.jar 
+         -vid $VERACODE_API_KEY_ID 
+         -vkey $VERACODE_API_KEY_SECRET 
+         -debug true 
+         -action uploadandscan 
+         -appname "$VERACODE_APPLICATION_PROFILE" 
+         -filepath $VERACODE_FILEPATH 
+         -createprofile false 
+         -version "commit $CI_COMMIT_SHORT_SHA pipeline $CI_PIPELINE_ID job $CI_JOB_ID" 
+         -sandboxname $SANDBOX_NAME 
+         -createsandbox false 
+         -scantimeout 15 
+         -scanpollinginterval 30 
+         -maxretrycount 3 
+    allow_failure: false
+    only:
+        - develop
+        - release
+        - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/
+talisman confidential scan:
+    stage: code scan
+    image: $DOMAIN_NAME_TCR/hubdocker/library/ruby:2.5
+    tags:
+        - docker
+    before_script:
+        - mkdir ~/.talisman
+        - cd ~/.talisman
+        - curl -k -L -O https://$DOMAIN_NAME_ARTIFACTORY/artifactory/talisman-local/v1.11.0/talisman_linux_386 -u $ARTIFACTORY_CREDS
+        - chmod +x talisman_linux_386
+        - cd -
+    script:
+        - ~/.talisman/talisman_linux_386 --scan --ignoreHistory
+    after_script:
+        - python -m json.tool talisman_reports/data/report.json
+    artifacts:
+        when: always
+        paths:
+            - talisman_reports
+            - talisman_html_report
+    only:
+        - develop
+        - release
+        - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/

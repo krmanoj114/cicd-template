@@ -1,0 +1,6 @@
+include:
+  - local: /stages/code-scan/code-scan-dotnet-v1.0.0.yml
+  - local: /stages/artifact-scan/artifact-scan-dir-build-v1.0.0.yml
+  - local: /stages/artifact-push/artifact-push-net-repo-v1.0.0.yml
+  - local: /stages/setup-ssh/setup-ssh-v1.0.0.yml
+

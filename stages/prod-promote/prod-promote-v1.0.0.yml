@@ -1,0 +1,34 @@
+promote to PROD:
+  stage: prod promote
+#  image: docker:dind
+  image: $DOMAIN_NAME_TCR/hubdocker/library/docker  
+  tags:
+    - docker
+  variables:
+    TAG_UAT_VERSION: $CI_COMMIT_TAG-rc
+    TAG_PROD_VERSION: $CI_COMMIT_TAG
+  script:
+    - docker login $DOMAIN_NAME_TCR -u $TCR_ROBOT_ACCOUNT -p $TCR_ROBOT_TOKEN
+    - docker tag $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_UAT_VERSION $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_PROD_VERSION
+    - docker push $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_PROD_VERSION
+  only:
+    - /^v[0-9]\d*(\.[0-9]\d*)*$/
+
+#promote to UAT:
+#  stage: uat promote
+#  image: docker:dind
+#  tags:
+#    - docker
+#  variables:
+#    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+#    TAG_UAT_VERSION: $CI_COMMIT_TAG
+#    TAG_LATEST: "latest"
+#  script:
+#    - docker login $DOMAIN_NAME_TCR -u $TCR_ROBOT_ACCOUNT -p $TCR_ROBOT_TOKEN
+#    - docker tag $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_UAT_VERSION
+#    - docker push $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_UAT_VERSION
+#    - docker tag $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_LATEST
+#    - docker push $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_LATEST
+#  only:
+#    - /^v[0-9]\d*(\.[0-9]\d*)+-rc$/
+

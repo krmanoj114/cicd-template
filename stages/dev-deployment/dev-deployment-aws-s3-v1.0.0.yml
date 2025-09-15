@@ -1,0 +1,14 @@
+deploy to DEV:
+  stage: dev deployment
+  #image: $DOMAIN_NAME_TCR/hubdocker/python:rc-alpine3.12
+  #before_script:
+    #- apk add curl jq
+    #- pip install awscli
+    # - aws s3 ls
+    #- aws sts get-caller-identity
+  script:
+    - echo "DEV deployment"
+    #- aws --version
+    #- aws s3 sync ./dist s3://$S3_BUCKET_NAME --delete
+  only:
+    - develop

@@ -1,0 +1,46 @@
+artifact push:
+
+  stage: artifact push
+  image: $DOMAIN_NAME_TCR/hubdocker/library/maven:3-jdk-8
+  before_script:
+    # Old syntax (working on old version only)
+    #-  curl --insecure -fL https://getcli.jfrog.io | sh
+
+    - wget -qO - https://releases.jfrog.io/artifactory/api/gpg/key/public | apt-key add -;
+    - echo "deb https://releases.jfrog.io/artifactory/jfrog-debs xenial contrib" | tee -a /etc/apt/sources.list;
+    - apt update;
+    - apt install -y jfrog-cli-v2;
+    - jfrog --version
+
+    # Configure Artifactory instance with JFrog CLI
+    # Old syntax (working on old version only)
+    # - jfrog rt config --url=https://$DOMAIN_NAME_ARTIFACTORY/artifactory --user=$ARTIFACTORY_USER --password=$ARTIFACTORY_PASS
+    - jfrog config add --artifactory-url=https://$DOMAIN_NAME_ARTIFACTORY/artifactory --user=$ARTIFACTORY_USER --password=$ARTIFACTORY_PASS
+    # Old Syntax (working on old version only)
+
+    #- jfrog rt c show
+    - jfrog config show
+
+    # Set the M2_HOME environment variable
+    # - export M2_HOME=/usr/share/maven
+    # # Replace the repository name in the configuration.yml to the correct one.
+    # - sed -i 's,MAVEN_REPO_KEY,'"$MAVEN_REPO_KEY"',g' configuration.yml
+  script:
+    # Run the MVN command
+    # - ./jfrog rt mvn "clean install" configuration.yml --build-name=java-project --build-number=$CI_JOB_ID --insecure-tls=true
+    # # Collect the environment variables
+    # - ./jfrog rt bce java-project $CI_JOB_ID
+    # # Pass the build information to Artifactory
+    # - ./jfrog rt bp java-project $CI_JOB_ID
+    - echo $MAVEN_REPO_KEY
+  #  - ./jfrog rt u --build-name=java-project-vm --build-number=$CI_PIPELINE_ID --flat=false build/libs/*.war java-project-vm
+  #  - ./jfrog rt bce $java-project-vm $CI_PIPELINE_ID
+  #  - ./jfrog rt bp java-project-vm $CI_PIPELINE_ID
+    - jfrog rt u --build-name=$MAVEN_REPO_KEY --build-number=$CI_PIPELINE_ID --flat=false build/libs/*.war $MAVEN_REPO_KEY
+    - jfrog rt bce $MAVEN_REPO_KEY $CI_PIPELINE_ID
+    - jfrog rt bp $MAVEN_REPO_KEY $CI_PIPELINE_ID
+  
+  only:
+    - develop
+    - release
+    - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/

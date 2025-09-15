@@ -1,0 +1,22 @@
+trivy scan:
+  stage: artifact scan
+  image:
+    name: $DOMAIN_NAME_TCR/hubdocker/aquasec/trivy:latest
+    entrypoint: [""]
+  tags:
+    - docker
+  variables:
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+    TRIVY_TIMEOUT: 30m
+  allow_failure: true  
+  script:
+    - trivy --version
+    - time trivy image --download-db-only --no-progress --timeout $TRIVY_TIMEOUT
+    - trivy fs --scanners vuln,config ./$DIRECTORY_BUILD --timeout $TRIVY_TIMEOUT
+
+  cache:
+    paths:
+      - .trivycache/
+  only:
+    - develop
+    - release

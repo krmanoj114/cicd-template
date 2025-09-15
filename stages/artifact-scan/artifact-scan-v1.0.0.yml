@@ -1,0 +1,28 @@
+trivy scan:
+  stage: artifact scan
+  image:
+    name: $DOMAIN_NAME_TCR/hubdocker/aquasec/trivy:latest
+    entrypoint: [""]
+  tags:
+    - docker
+  variables:
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+  script:
+    #- apk add --no-cache curl docker-cli
+    #- docker login $DOMAIN_NAME_TCR -u $ROBOT_ACCOUNT -p $ROBOT_TOKEN
+    # Load local image from tar file
+    #- docker load -i ./app_image/$SERVICE_NAME.tar
+    # Check image exists
+    #- docker images | grep $PROJECT_NAME/$SERVICE_NAME
+    - trivy --version
+    #- time trivy image --clear-cache
+    - time trivy image --download-db-only --no-progress
+    
+    - trivy fs --security-checks vuln,config ./build/libs/
+
+  cache:
+    paths:
+      - .trivycache/
+  only:
+    - develop
+    - release

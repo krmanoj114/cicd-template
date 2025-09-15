@@ -1,0 +1,3 @@
+include:
+  - local: /stages/code-scan/code-scan-veracode-v1.0.0.yml
+  - local: /stages/image-scan/image-scan-veracode-v1.0.0.yml

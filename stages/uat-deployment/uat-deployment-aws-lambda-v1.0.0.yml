@@ -1,0 +1,8 @@
+deploy to UAT:
+  stage: uat deployment
+  # tags:
+  #   - docker
+  script:
+    - echo "UAT Deploy"
+  only:
+    - release

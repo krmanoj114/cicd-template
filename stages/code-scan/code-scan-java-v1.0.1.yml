@@ -1,0 +1,38 @@
+sonarqube scan:
+  stage: code scan
+  image: $DOMAIN_NAME_TCR/hubdocker/sonarsource/sonar-scanner-cli:latest
+  tags:
+    - docker
+  variables:
+    SONAR_SCANNER_OPTS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/cacerts -Djavax.net.ssl.trustStorePassword=changeit
+  script:
+    - sonar-scanner -Dsonar.projectKey=$PROJECT_NAME-$SERVICE_NAME -Dsonar.sources=. -Dsonar.host.url=https://$DOMAIN_NAME_SAST -Dsonar.login=$SONARQUBE_TOKEN -Dsonar.qualitygate.wait=true -Dsonar.java.binaries=./build/libs/
+  only:
+    - develop
+    - release
+    - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/
+
+talisman confidential scan:
+  stage: code scan
+  image: $DOMAIN_NAME_TCR/hubdocker/library/ruby:2.5
+  tags:
+    - docker
+  before_script:
+    - mkdir ~/.talisman
+    - cd ~/.talisman
+    - curl -k -L -O https://$DOMAIN_NAME_ARTIFACTORY/artifactory/talisman-local/v1.3.0/talisman_linux_386 -u $ARTIFACTORY_CREDS
+    - chmod +x talisman_linux_386
+    - cd -
+  script:
+    - ~/.talisman/talisman_linux_386 --scan --ignoreHistory
+  after_script:
+    - python -m json.tool talisman_reports/data/report.json
+  artifacts:
+    when: always
+    paths:
+      - talisman_reports
+      - talisman_html_report
+  only:
+    - develop
+    - release
+    - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/

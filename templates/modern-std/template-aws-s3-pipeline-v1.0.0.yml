@@ -1,0 +1,3 @@
+include:
+  - local: /stages/code-scan/code-scan-nodejs-v1.0.0.yml
+  - local: /stages/prod-approval/prod-approval-v1.0.0.yml

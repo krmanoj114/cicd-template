@@ -1,0 +1,8 @@
+deploy to SIT:
+  stage: sit deployment
+  # tags:
+  #   - docker
+  script:
+    - echo "SIT Deploy"
+  only:
+    - release

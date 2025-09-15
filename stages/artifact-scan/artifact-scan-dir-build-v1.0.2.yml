@@ -1,0 +1,147 @@
+trivy scan application dependencies critical, high:
+  stage: artifact scan
+  image:
+    name: $DOMAIN_NAME_TCR/hubdocker/aquasec/trivy:0.38.3
+    entrypoint: [""]
+  tags:
+    - docker
+  variables:
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+    TRIVY_TIMEOUT: 30m
+  allow_failure: true  
+  script:
+    - trivy --version
+    - time trivy image --download-db-only --no-progress --timeout $TRIVY_TIMEOUT
+    - trivy fs --exit-code 1 --vuln-type library --severity HIGH,CRITICAL --scanners vuln,config ./. --timeout $TRIVY_TIMEOUT
+
+  cache:
+    paths:
+      - .trivycache/
+  only:
+    - develop
+
+trivy scan all results:
+  stage: artifact scan
+  image:
+    name: $DOMAIN_NAME_TCR/hubdocker/aquasec/trivy:0.38.3
+    entrypoint: [""]
+  tags:
+    - docker
+  variables:
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+    TRIVY_TIMEOUT: 30m
+  allow_failure: true  
+  script:
+    - trivy --version
+    - time trivy image --download-db-only --no-progress --timeout $TRIVY_TIMEOUT
+    - trivy fs --exit-code 0 --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --scanners vuln,config ./. --timeout $TRIVY_TIMEOUT
+
+  cache:
+    paths:
+      - .trivycache/
+  only:
+    - develop
+
+
+trivy scan release application dependencies critical, high:
+  stage: artifact scan
+  image:
+    name: $DOMAIN_NAME_TCR/hubdocker/aquasec/trivy:0.38.3
+    entrypoint: [""]
+  tags:
+    - docker
+  variables:
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+    TRIVY_TIMEOUT: 30m
+  allow_failure: false  
+  script:
+    - trivy --version
+    - time trivy image --download-db-only --no-progress --timeout $TRIVY_TIMEOUT
+    - trivy fs --exit-code 1 --vuln-type library --severity HIGH,CRITICAL --scanners vuln,config ./. --timeout $TRIVY_TIMEOUT
+  after_script:
+    - echo "$CI_JOB_STATUS" > ./trivy_package_status.txt
+  artifacts:
+    when: always
+    paths:
+      - ./trivy_package_status.txt
+  cache:
+    paths:
+      - .trivycache/
+  only:
+    - release
+    - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/
+
+trivy scan release all results:
+  stage: artifact scan
+  image:
+    name: $DOMAIN_NAME_TCR/hubdocker/aquasec/trivy:0.38.3
+    entrypoint: [""]
+  tags:
+    - docker
+  variables:
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+    TRIVY_TIMEOUT: 30m
+  allow_failure: true  
+  script:
+    - trivy --version
+    - time trivy image --download-db-only --no-progress --timeout $TRIVY_TIMEOUT
+    - trivy fs -o gl-container-scanning-report.json --exit-code 0 --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --scanners vuln,config ./. --timeout $TRIVY_TIMEOUT
+  after_script:
+    - echo "$CI_JOB_URL" > ./trivy_report_link.txt
+  artifacts:
+    reports:
+      container_scanning: gl-container-scanning-report.json
+    paths: [gl-container-scanning-report.json,./trivy_report_link.txt]
+  cache:
+    paths:
+      - .trivycache/
+  only:
+    - release
+    - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/
+
+
+trivy scan production application dependencies critical, high:
+  stage: artifact scan
+  image:
+    name: $DOMAIN_NAME_TCR/hubdocker/aquasec/trivy:0.38.3
+    entrypoint: [""]
+  tags:
+    - docker
+  variables:
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+    TRIVY_TIMEOUT: 30m
+  allow_failure: true  
+  script:
+    - trivy --version
+    - time trivy image --download-db-only --no-progress --timeout $TRIVY_TIMEOUT
+    - trivy fs --exit-code 1 --vuln-type library --severity HIGH,CRITICAL --scanners vuln,config ./. --timeout $TRIVY_TIMEOUT
+
+  cache:
+    paths:
+      - .trivycache/
+  only:
+    - /^v[0-9]\d*(\.[0-9]\d*)*$/
+
+trivy scan production all results:
+  stage: artifact scan
+  image:
+    name: $DOMAIN_NAME_TCR/hubdocker/aquasec/trivy:0.38.3
+    entrypoint: [""]
+  tags:
+    - docker
+  variables:
+    TAG_DEV_VERSION: $SERVICE_VERSION-dev
+    TRIVY_TIMEOUT: 30m
+  allow_failure: true  
+  script:
+    - trivy --version
+    - time trivy image --download-db-only --no-progress --timeout $TRIVY_TIMEOUT
+    - trivy fs --exit-code 0 --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --scanners vuln,config ./. --timeout $TRIVY_TIMEOUT
+
+  cache:
+    paths:
+      - .trivycache/
+  only:
+    - /^v[0-9]\d*(\.[0-9]\d*)*$/
+
+

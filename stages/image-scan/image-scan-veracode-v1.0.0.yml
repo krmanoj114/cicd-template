@@ -1,0 +1,18 @@
+image-scan:
+    stage: image scan
+    image: docker:19.03.12
+    variables:
+        TAG_DEV_VERSION: $SERVICE_VERSION-dev
+    services:
+        - docker:19.03.12-dind
+    before_script:
+        - apk add curl
+        - docker login $DOMAIN_NAME_TCR -u $TCR_ROBOT_ACCOUNT -p $TCR_ROBOT_TOKEN
+        - docker pull $DOMAIN_NAME_TCR/$PROJECT_NAME/$SERVICE_NAME:$TAG_DEV_VERSION
+    script:
+        - |
+          curl -k --header "PRIVATE-TOKEN: $PRIVATE_TOKEN" $VERACODE_CI_SCRIPT | sh -s scan --image $DOMAIN_NAME_TCR/$PROJECT_NAME:$TAG_DEV_VERSION
+    only:
+        - develop
+        - release
+        - /^hotfix-v[0-9]\d*(\.[0-9]\d*)*$/

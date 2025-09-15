@@ -1,0 +1,5 @@
+include:
+  - local: /stages/code-scan/code-scan-sonar-and-gitleaks-v1.0.0.yml
+  - local: /stages/image-scan/image-scan-v1.0.0.yml
+  - local: /stages/prod-approval/prod-approval-v1.0.0.yml
+ 

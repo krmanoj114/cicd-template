@@ -1,0 +1,9 @@
+include:
+  - local: /stages/code-scan/code-scan-no-talisman-v1.0.0.yml
+  - local: /stages/image-build/image-build-v1.0.0.yml
+  - local: /stages/image-scan/image-scan-v1.0.0.yml
+  - local: /stages/image-push/image-push-v1.0.0.yml
+  - local: /stages/dev-deployment/dev-deployment-v1.0.0.yml
+  - local: /stages/prod-approval/prod-approval-v1.0.0.yml
+  - local: /stages/prod-promote/dev-to-prod-promote-v1.0.0.yml
+  - local: /stages/prod-deployment/prod-deployment-v1.0.0.yml
